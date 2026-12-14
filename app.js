@@ -442,42 +442,6 @@ document.addEventListener("click", async (e)=>{
   }
 });
 
-let modalY = new Date().getFullYear();
-let modalM = new Date().getMonth()+1;
-function renderCalModal(){
-  const title = document.getElementById("calModalTitle");
-  const grid = document.getElementById("calModalGrid");
-  if(!title || !grid) return;
-  title.textContent = `${modalY}년 ${modalM}월`;
-  const first = new Date(modalY, modalM-1, 1);
-  const startDay = first.getDay();
-  const daysInMonth = new Date(modalY, modalM, 0).getDate();
-  const edd = settings.edd ? strip(new Date(settings.edd+"T00:00:00")) : null;
-  const today = strip(new Date());
-  const taskSet = new Set(ITEMS.map(i=>{ const d=weekDate(i.week); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }));
-  let html = ["일","월","화","수","목","금","토"].map(d=>`<div class="cal-dow">${d}</div>`).join("");
-  for(let i=0;i<startDay;i++) html += `<div class="cal-empty"></div>`;
-  for(let d=1; d<=daysInMonth; d++){
-    const cur = new Date(modalY, modalM-1, d);
-    const key = `${modalY}-${modalM}-${d}`;
-    const cls = ["cal-day", strip(cur).getTime()===today.getTime()?"today":"", edd && strip(cur).getTime()===edd.getTime()?"edd":""].join(" ").trim();
-    const star = edd && strip(cur).getTime()===edd.getTime() ? `<span class="cal-star-mark">★ 예정일</span>` : "";
-    html += `<div class="${cls}"><b>${d}</b>${taskSet.has(key)?'<span class="cal-dot"></span>':""}${star}</div>`;
-  }
-  grid.innerHTML = html;
-}
-function openCalModal(){
-  const n = new Date(); modalY = n.getFullYear(); modalM = n.getMonth()+1;
-  renderCalModal();
-  const m = document.getElementById("calModal"); if(m) m.hidden = false;
-}
-function closeCalModal(){ const m=document.getElementById("calModal"); if(m) m.hidden=true; }
-document.getElementById("calBtn")?.addEventListener("click", openCalModal);
-document.getElementById("calClose")?.addEventListener("click", closeCalModal);
-document.getElementById("calModal")?.addEventListener("click", (e)=>{ if(e.target.id==="calModal") closeCalModal(); });
-document.addEventListener("keydown", (e)=>{ if(e.key==="Escape") closeCalModal(); });
-document.getElementById("calPrev")?.addEventListener("click", ()=>{ modalM--; if(modalM<1){modalM=12;modalY--;} renderCalModal(); });
-document.getElementById("calNext")?.addEventListener("click", ()=>{ modalM++; if(modalM>12){modalM=1;modalY++;} renderCalModal(); });
 
 function toast(msg){
   const t=document.getElementById("toast"); if(!t) return;

@@ -45,7 +45,7 @@
     <figure class="hero-art">
       <div class="cal-card">
         <div class="cal-top">
-          <button type="button" class="cal-badge" id="calBtn" aria-label="달력 열기" title="달력 보기">📅</button>
+          <span class="cal-badge" aria-hidden="true">📅</span>
           <strong id="calDate">-</strong>
           <button type="button" class="cal-badge heart" id="shareBtn" aria-label="카톡으로 공유하기" title="카톡으로 공유하기">❤️</button>
         </div>
@@ -171,17 +171,6 @@
 
 <footer class="wrap footer-note" style="padding-bottom:28px">날짜는 병원 확정 예정일이 우선입니다. 지원금·보험 조건은 신청 전에 각 공식 페이지에서 최신 내용을 확인하세요. 이 페이지는 2026년 12월 13일 검증 정보를 기준으로 만들었습니다.</footer>
 
-<div id="calModal" class="cal-modal" hidden>
-  <div class="cal-modal-box" role="dialog" aria-modal="true" aria-labelledby="calModalTitle">
-    <div class="cal-modal-head">
-      <button type="button" id="calPrev" aria-label="이전 달">‹</button>
-      <strong id="calModalTitle"></strong>
-      <button type="button" id="calNext" aria-label="다음 달">›</button>
-      <button type="button" id="calClose" aria-label="달력 닫기">✕</button>
-    </div>
-    <div class="cal-grid" id="calModalGrid"></div>
-  </div>
-</div>
 <div id="toast" class="toast" hidden></div>
 
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.0/kakao.min.js"></script>
