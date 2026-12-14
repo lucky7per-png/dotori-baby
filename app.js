@@ -31,11 +31,12 @@ const ITEMS = [
  {id:"wo6mom", week:6, cat:"support", owner:"아내", title:"맘편한 임신 신청", prep:"정부24 온라인 또는 보건소·주민센터 방문", tip:"엽산·철분, 산모수첩, 국민행복카드, 맘편한 코레일 등을 한 번에 안내받고 신청할 수 있습니다. 서비스마다 신청 시기가 다릅니다.", links:[{label:"정부24 맘편한 임신",url:LINKS.momPregnancy}]},
  {id:"wo6korail", week:6, cat:"support", owner:"공동", title:"맘편한 코레일 등록 확인", prep:"코레일 회원가입 후 임산부 등록", tip:"임산부와 동행 1명까지 일반열차 40% 할인, KTX 특실은 일반실 가격으로 이용할 수 있습니다. 출산예정일 후 1년까지 적용됩니다.", links:[{label:"코레일 맘편한 KTX",url:LINKS.korail},{label:"정부24 안내",url:LINKS.momKorailGov}]},
  {id:"wo6post", week:6, dueWeek:22, cat:"insurance", owner:"아내", title:"우체국 대한민국 엄마보험 가입", prep:"우체국 창구 또는 우체국보험 홈페이지", tip:"무료 공익보험입니다. 민간 태아보험과 별개로 가입할 수 있고, 산모 특약은 임신 22주 이내에 들어야 합니다. 임신확인서와 신분증을 준비하세요.", links:[{label:"우체국보험",url:LINKS.postInsurance,phone:"1599-0100"}]},
+ {id:"wo6fetal", week:6, cat:"insurance", owner:"공동", title:"민간 태아보험 상담 시작 (우체국 보험과 별개)", prep:"보험사 2~3곳 상담·비교, 시험관 임신 가입 가능 여부 확인", tip:"우체국 엄마보험은 무료지만 보장이 작습니다. 민간 태아보험은 보장이 넓은 대신 심사가 있고, 11~13주 검사 결과 전에 상담을 마치는 게 유리합니다.", links:[]},
  {id:"wo7heart", week:7, cat:"hospital", owner:"공동", title:"난황·심장소리 확인", prep:"병원 방문", tip:"날짜는 시험관 병원 일정이 우선입니다. 일반 표와 다를 수 있습니다.", links:[]},
  {id:"wo7delivery", week:7, cat:"place", owner:"공동", title:"분만 병원 선정 상담", prep:"현재 다니고 있는 분당제일여성병원에서 분만 상담, 필요하면 다른 후보 비교", tip:"담당 선생님 일정, 응급·신생아 대응, 제왕절개 가능 여부를 진료 때 확인하세요.", links:[{label:"분당제일여성병원",url:LINKS.cheilHospital,phone:"031-725-8500"},{label:"분당차여성병원",url:LINKS.bundangChaMom}]},
  {id:"wo7jori", week:7, cat:"place", owner:"공동", title:"산후조리원 투어·예약 시작", prep:"전화 또는 온라인 예약", tip:"인기 있는 곳은 임신 초기에 마감될 수 있습니다. 예약금과 무료 취소 기한을 꼭 확인하세요.", links:[{label:"분당차 산후조리원",url:LINKS.bundangChaMom}]},
  {id:"wo8tests", week:8, cat:"hospital", owner:"아내", title:"산전검사 진행", prep:"산부인과 방문", tip:"혈액·소변검사, 풍진·간염·매독·HIV 등 기본검사를 합니다. 시험관 병원에서 한 검사는 결과지를 가져가 중복을 피하세요.", links:[]},
- {id:"wo11fetal", week:11, cat:"insurance", owner:"공동", title:"민간 태아보험 가입 마무리", prep:"보험사 상담 및 비교, 12주 전에 목표", tip:"검사 결과 이상 시 가입이 거절되거나 조건이 나빠질 수 있습니다. 시험관 임신 심사 기준을 보험사에 먼저 확인하세요.", links:[]},
+ {id:"wo11fetal", week:11, cat:"insurance", owner:"공동", title:"민간 태아보험 가입 마무리 (우체국 보험과 별개)", prep:"보험사 상담 및 비교, 12주 전에 목표", tip:"우체국 엄마보험과 중복 가입할 수 있습니다. 검사 결과 이상 시 가입이 거절되거나 조건이 나빠질 수 있으니, 시험관 임신 심사 기준을 먼저 확인하세요.", links:[]},
  {id:"wo12nt", week:12, cat:"hospital", owner:"아내", title:"1차 기형아 검사", prep:"산부인과 방문", tip:"목덜미 투명대 초음파와 피검사를 합니다. NIPT·융모막·양수검사는 주치의와 상담 후 선택하세요.", links:[]},
  {id:"wo16iron", week:16, cat:"support", owner:"아내", title:"철분제 수령 시기 챙기기", prep:"보건소 방문 또는 e보건소 확인", tip:"철분제는 임신 16주 이상, 최대 5개월분 지원입니다. 시기를 놓치면 소급이 안 될 수 있습니다.", links:[{label:"e보건소 안내",url:LINKS.ehealth}]},
  {id:"wo20ultra", week:20, cat:"hospital", owner:"아내", title:"임신중기 정밀초음파", prep:"산부인과 방문", tip:"20~24주 사이에 태아 장기와 태반 위치 등을 확인합니다.", links:[]},
@@ -239,6 +240,7 @@ const FLOW = [
  {item:"wo6mom", title:"맘편한 임신 신청", desc:"정부24에서 엽산·철분 시기, 산모수첩, 국민행복카드, 맘편한 코레일을 한 번에 안내받아 신청합니다.", links:[{label:"정부24 맘편한 임신",url:LINKS.momPregnancy}]},
  {item:"wo6card", title:"국민행복카드 발급 + 진료비 바우처 등록", desc:"베팡\u00b7베베폼\u00b7미즈톡톡에서 혜택을 비교해 카드를 발급받은 뒤, 건강보험공단 온라인으로 진료비 바우처를 등록하면 100만 원 포인트가 들어옵니다.", links:[{label:"공단 온라인 신청",url:LINKS.nhisApply},{label:"베베폼 비교",url:LINKS.bebeform},{label:"베팡 비교",url:LINKS.bepang}]},
  {item:"wo6post", title:"우체국 엄마보험 가입", desc:"무료 공익보험입니다. 임신확인서로 가입하고, 산모 특약은 임신 22주 이내에 확인하세요.", links:[{label:"우체국보험",url:LINKS.postInsurance,phone:"1599-0100"}]},
+ {item:"wo11fetal", title:"민간 태아보험 가입", desc:"우체국 엄마보험과 별개로 가입하는 보험입니다. 보험사 2~3곳을 비교해 12주 전에 가입을 마무리하세요.", links:[]},
  {item:"wo6korail", title:"맘편한 코레일 등록", desc:"코레일 회원으로 임산부 등록을 마치면 일반열차 40% 할인과 KTX 특실 혜택을 받을 수 있습니다.", links:[{label:"코레일 맘편한 KTX",url:LINKS.korail}]}
 ];
 
@@ -340,7 +342,9 @@ function renderLinks(){
 }
 
 function renderPlaces(){
-  $("#placeGrid").innerHTML = PLACES.map(p=>{
+  const gridEl = document.getElementById("placeGrid");
+  if(!gridEl) return;
+  gridEl.innerHTML = PLACES.map(p=>{
     const s=itemState(p.id);
     const phone = p.phone ? `<a class="btn light" href="tel:${p.phone.replace(/[^0-9]/g,'')}">전화 ${p.phone}</a>`:"";
     return `<div class="place-card"><h3>${p.name}</h3><p>${p.desc}</p>
