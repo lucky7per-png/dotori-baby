@@ -122,6 +122,7 @@ main{padding:26px 0 54px}
 .topbar-btns{display:flex;gap:8px;flex-wrap:wrap}
 .view-btn{border:1px solid var(--line);background:#fffdf9;color:var(--ink);padding:9px 15px;border-radius:999px;font-size:15px;cursor:pointer}
 .view-btn.active{background:var(--brown);color:#fff;border-color:var(--brown)}
+a.view-btn{text-decoration:none;display:inline-flex;align-items:center;color:var(--ink)}
 .view{display:none}
 .view.active{display:block}
 .page-pad{padding-top:26px}
