@@ -92,7 +92,50 @@ function weekDate(week){ const l=lmpDate(); return new Date(l.getFullYear(),l.ge
 function todayWeek(){ const now=new Date(); const l=lmpDate(); const diff=Math.floor((strip(now)-strip(l))/86400000); return {weeks:Math.floor(diff/7), days:diff%7, total:diff}; }
 function strip(d){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()); }
 function isoLocal(d){ const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
-function save(){ localStorage.setItem(KEY, JSON.stringify({settings,state})); }
+function save(){ localStorage.setItem(KEY, JSON.stringify({settings,state})); scheduleSync(); }
+
+let syncCode = "";
+try { syncCode = localStorage.getItem("dotori-sync-code") || ""; } catch(e) {}
+let suppressSync = false;
+let syncTimer = null;
+let lastServerUpdatedAt = 0;
+function syncHeaders(){ return syncCode ? {"x-sync-code":syncCode} : {}; }
+async function pushToServer(){
+  if(!syncCode) return false;
+  try{
+    const res = await fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json",...syncHeaders()},body:JSON.stringify({settings,state})});
+    if(res.ok){ const j=await res.json(); lastServerUpdatedAt=j.updatedAt||lastServerUpdatedAt; return true; }
+  }catch(e){}
+  return false;
+}
+function scheduleSync(){
+  if(suppressSync || !syncCode) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(()=>{ pushToServer(); }, 800);
+}
+async function pullFromServer(){
+  if(!syncCode) return "none";
+  if(document.activeElement && document.activeElement.tagName==="TEXTAREA") return "skip";
+  try{
+    const res = await fetch("/api/state",{headers:syncHeaders()});
+    if(res.status===404) return "empty";
+    if(res.status===401) return "badcode";
+    if(!res.ok) return "none";
+    const data = await res.json();
+    if(data.updatedAt && data.updatedAt>lastServerUpdatedAt){
+      suppressSync = true;
+      if(data.state) state = data.state;
+      if(data.settings) settings = {...settings, ...data.settings};
+      lastServerUpdatedAt = data.updatedAt;
+      localStorage.setItem(KEY, JSON.stringify({settings,state}));
+      renderAll();
+      suppressSync = false;
+      return "loaded";
+    }
+    if(data.updatedAt) lastServerUpdatedAt = data.updatedAt;
+    return "uptodate";
+  }catch(e){ return "none"; }
+}
 function itemState(id){ return state[id] || {done:false, owner:"공동", date:"", memo:""}; }
 function setState(id,patch){ state[id] = {...itemState(id), ...patch}; save(); }
 
@@ -185,6 +228,7 @@ function renderList(){
       </div>
       <input type="date" data-act="date" value="${s.date||""}" aria-label="실제 날짜">
       <textarea class="memo" data-act="memo" placeholder="메모: 병원 이름, 전화 상담 결과, 예약금 등">${s.memo.replace(/</g,"&lt;")}</textarea>
+      <div><button type="button" class="btn light" data-memosave="${i.id}">메모 저장</button></div>
     </article>`;
   }).join("");
 }
@@ -284,6 +328,7 @@ function renderShop(){
       <div class="controls"><span class="small">우리 현황</span>
         <select data-shop-status="${s.idx}" aria-label="우리 현황">${selOpts}</select></div>
       <textarea class="memo" data-shop-memo="${s.idx}" placeholder="메모: 산 곳, 가격, 당근에서 산 날짜">${(st.memo||"").replace(/</g,"&lt;")}</textarea>
+      <div><button type="button" class="btn light" data-shopmemosave="${s.idx}">메모 저장</button></div>
     </article>`;
   }).join("");
 }
@@ -301,7 +346,8 @@ function renderPlaces(){
     return `<div class="place-card"><h3>${p.name}</h3><p>${p.desc}</p>
       <div class="links"><a class="btn" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.btn} ↗</a>${phone}</div>
       <p style="margin-top:12px"><label class="checkline"><input type="checkbox" data-place-done="${p.id}" ${s.done?'checked':''}> 상담했어요</label></p>
-      <textarea class="memo" data-place-memo="${p.id}" placeholder="메모: 가격, 예약금, 취소 조건, 상담 날짜">${s.memo.replace(/</g,"&lt;")}</textarea></div>`;
+      <textarea class="memo" data-place-memo="${p.id}" placeholder="메모: 가격, 예약금, 취소 조건, 상담 날짜">${s.memo.replace(/</g,"&lt;")}</textarea>
+      <div style="margin-top:8px"><button type="button" class="btn light" data-placememosave="${p.id}">메모 저장</button></div></div>`;
   }).join("");
 }
 
@@ -354,7 +400,47 @@ document.getElementById("shopTabs")?.addEventListener("click", e=>{
   currentShopCat=btn.dataset.shopcat;
   renderShopTabs(); renderShop();
 });
+document.addEventListener("click", async (e)=>{
+  const saveBtn = e.target.closest("[data-memosave],[data-shopmemosave],[data-placememosave]");
+  if(saveBtn){
+    const card = saveBtn.closest("article, .place-card");
+    const ta = card ? card.querySelector("textarea") : null;
+    const val = ta ? ta.value : "";
+    let id = null;
+    if(saveBtn.dataset.memosave) id = saveBtn.dataset.memosave;
+    if(saveBtn.dataset.shopmemosave) id = "shop-"+saveBtn.dataset.shopmemosave;
+    if(saveBtn.dataset.placememosave) id = saveBtn.dataset.placememosave;
+    if(id) setState(id,{memo:val});
+    const old = saveBtn.textContent;
+    saveBtn.textContent = "저장 중…";
+    let done = false;
+    if(syncCode){ done = await pushToServer(); }
+    saveBtn.textContent = syncCode ? (done ? "저장됨 ✓" : "저장 실패 (다시 눌러주세요)") : "이 기기에만 저장됨";
+    setTimeout(()=>{ saveBtn.textContent = old; }, 1800);
+    return;
+  }
+  if(e.target.id==="syncConnectBtn"){
+    const input = document.getElementById("syncCodeInput");
+    const status = document.getElementById("syncStatus");
+    syncCode = (input?.value||"").trim();
+    try{ localStorage.setItem("dotori-sync-code", syncCode); }catch(err){}
+    if(!syncCode){ if(status) status.textContent="코드를 입력하세요."; return; }
+    if(status) status.textContent="연결 중…";
+    lastServerUpdatedAt = 0;
+    const r = await pullFromServer();
+    if(r==="badcode"){ if(status) status.textContent="코드가 맞지 않아요."; return; }
+    if(r==="empty"){
+      const ok = await pushToServer();
+      if(status) status.textContent = ok ? "연결됨 · 이 기기 내용을 공유 공간에 올렸어요." : "연결 실패. 다시 눌러주세요.";
+      return;
+    }
+    if(status) status.textContent = "연결됨 · 최신 내용을 불러왔어요.";
+  }
+});
 
 if(!settings.edd){ settings.edd=isoLocal(eddFromCalc()); }
 renderAll();
-setInterval(()=>{ renderHeader(); renderThisWeek(); }, 60000);
+const syncInputEl = document.getElementById("syncCodeInput");
+if(syncInputEl && syncCode) syncInputEl.value = syncCode;
+if(syncCode) pullFromServer();
+setInterval(()=>{ renderHeader(); renderThisWeek(); pullFromServer(); }, 30000);
