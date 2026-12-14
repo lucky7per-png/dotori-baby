@@ -95,7 +95,7 @@ function isoLocal(d){ const p=n=>String(n).padStart(2,"0"); return `${d.getFullY
 function save(){ localStorage.setItem(KEY, JSON.stringify({settings,state})); scheduleSync(); }
 
 let syncCode = "";
-try { syncCode = localStorage.getItem("dotori-sync-code") || ""; } catch(e) {}
+try { syncCode = localStorage.getItem("dotori-sync-code") || "dotori-i8lq4y"; } catch(e) { syncCode = "dotori-i8lq4y"; }
 let suppressSync = false;
 let syncTimer = null;
 let lastServerUpdatedAt = 0;
@@ -442,5 +442,7 @@ if(!settings.edd){ settings.edd=isoLocal(eddFromCalc()); }
 renderAll();
 const syncInputEl = document.getElementById("syncCodeInput");
 if(syncInputEl && syncCode) syncInputEl.value = syncCode;
+const syncStatusEl = document.getElementById("syncStatus");
+if(syncStatusEl && syncCode) syncStatusEl.textContent = "공유 연결됨";
 if(syncCode) pullFromServer();
 setInterval(()=>{ renderHeader(); renderThisWeek(); pullFromServer(); }, 30000);
