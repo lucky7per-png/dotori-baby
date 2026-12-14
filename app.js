@@ -154,7 +154,7 @@ function renderHeader(){
   const calD = document.getElementById("calDate");
   if(calD) calD.textContent = `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())} (${wd})`;
   const calB = document.getElementById("calBubble");
-  if(calB) calB.textContent = tw.total < 0 ? "도토리를 만나러 가는 중!" : `오늘부터 임신 ${tw.weeks}주 ${tw.days}일!`;
+  if(calB) calB.textContent = tw.total < 0 ? "도토리를 만나러 가는 중!" : `도토리 오늘부터 임신 ${tw.weeks}주 ${tw.days}일!`;
   const calDd = document.getElementById("calDday");
   if(calDd) calDd.textContent = dday >= 0 ? dday : 0;
   const calDc = document.getElementById("calDayCount");
@@ -441,6 +441,94 @@ document.addEventListener("click", async (e)=>{
     if(status) status.textContent = "연결됨 · 최신 내용을 불러왔어요.";
   }
 });
+
+let modalY = new Date().getFullYear();
+let modalM = new Date().getMonth()+1;
+function renderCalModal(){
+  const title = document.getElementById("calModalTitle");
+  const grid = document.getElementById("calModalGrid");
+  if(!title || !grid) return;
+  title.textContent = `${modalY}년 ${modalM}월`;
+  const first = new Date(modalY, modalM-1, 1);
+  const startDay = first.getDay();
+  const daysInMonth = new Date(modalY, modalM, 0).getDate();
+  const edd = settings.edd ? strip(new Date(settings.edd+"T00:00:00")) : null;
+  const today = strip(new Date());
+  const taskSet = new Set(ITEMS.map(i=>{ const d=weekDate(i.week); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }));
+  let html = ["일","월","화","수","목","금","토"].map(d=>`<div class="cal-dow">${d}</div>`).join("");
+  for(let i=0;i<startDay;i++) html += `<div class="cal-empty"></div>`;
+  for(let d=1; d<=daysInMonth; d++){
+    const cur = new Date(modalY, modalM-1, d);
+    const key = `${modalY}-${modalM}-${d}`;
+    const cls = ["cal-day", strip(cur).getTime()===today.getTime()?"today":"", edd && strip(cur).getTime()===edd.getTime()?"edd":""].join(" ").trim();
+    const star = edd && strip(cur).getTime()===edd.getTime() ? `<span class="cal-star-mark">★ 예정일</span>` : "";
+    html += `<div class="${cls}"><b>${d}</b>${taskSet.has(key)?'<span class="cal-dot"></span>':""}${star}</div>`;
+  }
+  grid.innerHTML = html;
+}
+function openCalModal(){
+  const n = new Date(); modalY = n.getFullYear(); modalM = n.getMonth()+1;
+  renderCalModal();
+  const m = document.getElementById("calModal"); if(m) m.hidden = false;
+}
+function closeCalModal(){ const m=document.getElementById("calModal"); if(m) m.hidden=true; }
+document.getElementById("calBtn")?.addEventListener("click", openCalModal);
+document.getElementById("calClose")?.addEventListener("click", closeCalModal);
+document.getElementById("calModal")?.addEventListener("click", (e)=>{ if(e.target.id==="calModal") closeCalModal(); });
+document.addEventListener("keydown", (e)=>{ if(e.key==="Escape") closeCalModal(); });
+document.getElementById("calPrev")?.addEventListener("click", ()=>{ modalM--; if(modalM<1){modalM=12;modalY--;} renderCalModal(); });
+document.getElementById("calNext")?.addEventListener("click", ()=>{ modalM++; if(modalM>12){modalM=1;modalY++;} renderCalModal(); });
+
+function toast(msg){
+  const t=document.getElementById("toast"); if(!t) return;
+  t.textContent=msg; t.hidden=false;
+  clearTimeout(t._h); t._h=setTimeout(()=>{t.hidden=true;},2200);
+}
+async function makeCardImageFile(dateText, bubbleText, ddayText){
+  try{
+    const img = new Image(); img.src = "baby-womb.jpg"; await img.decode();
+    const c = document.createElement("canvas"); c.width = c.height = 1080;
+    const x = c.getContext("2d");
+    const side = Math.min(img.width, img.height);
+    x.drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, 1080, 1080);
+    x.fillStyle = "rgba(255,253,248,0.94)"; x.fillRect(0, 872, 1080, 208);
+    x.fillStyle = "#6b4a35"; x.textAlign = "center";
+    x.font = "700 40px sans-serif"; x.fillText(dateText, 540, 80);
+    x.font = "700 44px sans-serif"; x.fillText(bubbleText, 540, 930);
+    x.font = "400 38px sans-serif"; x.fillStyle = "#8d7a68"; x.fillText(ddayText, 540, 1000);
+    return await new Promise(res=>c.toBlob(b=>res(b?new File([b],"dotori-dday.png",{type:"image/png"}):null),"image/png"));
+  }catch(e){ return null; }
+}
+async function shareCard(){
+  const tw = todayWeek();
+  const edd = settings.edd ? strip(new Date(settings.edd+"T00:00:00")) : eddFromCalc();
+  const dday = Math.round((strip(edd)-strip(new Date()))/86400000);
+  const text = tw.total<0 ? "도토리를 만나러 가는 중!" : `도토리 오늘부터 임신 ${tw.weeks}주 ${tw.days}일! 태어나기까지 ${dday}일 남았어요.`;
+  const url = location.href.split("#")[0];
+  const KAKAO_JS_KEY = "";
+  if(KAKAO_JS_KEY && window.Kakao && !window.Kakao.isInitialized()){ try{ window.Kakao.init(KAKAO_JS_KEY); }catch(e){} }
+  if(window.Kakao && window.Kakao.isInitialized()){
+    try{
+      window.Kakao.Link.sendDefault({objectType:"feed", content:{title:"도토리 D-day", description:text, imageUrl:location.origin+"/baby-womb.jpg", link:{mobileWebUrl:url, webUrl:url}}});
+      return;
+    }catch(e){}
+  }
+  try{
+    const dateText = document.getElementById("calDate")?.textContent || "";
+    const file = await makeCardImageFile(dateText, text.split(" 태어나기까지")[0], `태어나기까지 앞으로 ${dday}일`);
+    if(file && navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:"도토리 D-day", text});
+      return;
+    }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  if(navigator.share){
+    try{ await navigator.share({title:"도토리 D-day", text, url}); return; }
+    catch(e){ if(e && e.name==="AbortError") return; }
+  }
+  try{ await navigator.clipboard.writeText(text+" "+url); toast("링크를 복사했어요. 카톡에 붙여넣어 보내세요."); }
+  catch(e){ toast("이 브라우저는 공유를 지원하지 않아요."); }
+}
+document.getElementById("shareBtn")?.addEventListener("click", shareCard);
 
 if(!settings.edd){ settings.edd=isoLocal(eddFromCalc()); }
 renderAll();
