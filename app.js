@@ -69,10 +69,12 @@ const PLACES = [
 const KEY = "baby-checklist-v1";
 let settings = {transfer:"2026-11-30", edd:"2027-08-18"};
 let state = {};
+let personalMemos = [];
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
   if (saved.settings) settings = {...settings, ...saved.settings};
   if (saved.state) state = saved.state;
+  if (Array.isArray(saved.personal)) personalMemos = saved.personal;
 } catch(e) {}
 let currentCat = "all";
 let currentShopCat = "전체";
@@ -93,7 +95,8 @@ function weekDate(week){ const l=lmpDate(); return new Date(l.getFullYear(),l.ge
 function todayWeek(){ const now=new Date(); const l=lmpDate(); const diff=Math.floor((strip(now)-strip(l))/86400000); return {weeks:Math.floor(diff/7), days:diff%7, total:diff}; }
 function strip(d){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()); }
 function isoLocal(d){ const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
-function save(){ localStorage.setItem(KEY, JSON.stringify({settings,state})); scheduleSync(); }
+function save(){ localStorage.setItem(KEY, JSON.stringify({settings,state,personal:personalMemos})); scheduleSync(); }
+function persistPersonal(){ localStorage.setItem(KEY, JSON.stringify({settings,state,personal:personalMemos})); scheduleSync(); }
 
 let syncCode = "";
 try { syncCode = localStorage.getItem("dotori-sync-code") || "dotori-i8lq4y"; } catch(e) { syncCode = "dotori-i8lq4y"; }
@@ -104,7 +107,7 @@ function syncHeaders(){ return syncCode ? {"x-sync-code":syncCode} : {}; }
 async function pushToServer(){
   if(!syncCode) return false;
   try{
-    const res = await fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json",...syncHeaders()},body:JSON.stringify({settings,state})});
+    const res = await fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json",...syncHeaders()},body:JSON.stringify({settings,state,personal:personalMemos})});
     if(res.ok){ const j=await res.json(); lastServerUpdatedAt=j.updatedAt||lastServerUpdatedAt; return true; }
   }catch(e){}
   return false;
@@ -126,9 +129,10 @@ async function pullFromServer(){
     if(data.updatedAt && data.updatedAt>lastServerUpdatedAt){
       suppressSync = true;
       if(data.state) state = data.state;
+      if(Array.isArray(data.personal)) personalMemos = data.personal;
       if(data.settings) settings = {...settings, ...data.settings};
       lastServerUpdatedAt = data.updatedAt;
-      localStorage.setItem(KEY, JSON.stringify({settings,state}));
+      localStorage.setItem(KEY, JSON.stringify({settings,state,personal:personalMemos}));
       renderAll();
       suppressSync = false;
       return "loaded";
@@ -274,6 +278,26 @@ function renderMonthTabs(){
   const mt=document.getElementById("monthTitle");
   if(mt) mt.textContent = cur ? cur.label+" 할 일" : "";
 }
+let selectedDateKey = "";
+function fmtKeyDate(key){
+  const d = new Date(key+"T00:00:00");
+  return isNaN(d) ? key : d.toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric",weekday:"short"});
+}
+function renderDayMemos(){
+  const titleEl = document.getElementById("dayMemoTitle");
+  const listEl = document.getElementById("dayMemoList");
+  if(titleEl) titleEl.textContent = selectedDateKey ? `${fmtKeyDate(selectedDateKey)} 메모` : "날짜를 눌러 메모 추가";
+  if(!listEl) return;
+  const mine = personalMemos.filter(m=>m.date===selectedDateKey);
+  if(!selectedDateKey){ listEl.innerHTML = ""; return; }
+  if(!mine.length){ listEl.innerHTML = `<p class="small">이 날짜에 메모가 없습니다. 위에 내용을 쓰고 저장하세요.</p>`; return; }
+  listEl.innerHTML = mine.map(m=>`<div class="daymemo-item"><div><b>${String(m.title||"메모").replace(/</g,"&lt;")}</b><p>${String(m.text||"").replace(/</g,"&lt;")}</p></div><button type="button" class="btn light" data-delpersonal="${m.id}">삭제</button></div>`).join("");
+}
+function selectDate(key){
+  selectedDateKey = key;
+  renderCalendar();
+  renderDayMemos();
+}
 function renderCalendar(){
   const cal=document.getElementById("monthCal"); if(!cal) return;
   const bn=document.getElementById("birthNote"); if(bn) bn.hidden = currentMonth!=="after";
@@ -284,15 +308,17 @@ function renderCalendar(){
   const daysInMonth = new Date(y,mo,0).getDate();
   const edd = settings.edd ? strip(new Date(settings.edd+"T00:00:00")) : null;
   const taskDays = new Set(ITEMS.filter(i=>monthKeyOf(i)===currentMonth).map(i=>weekDate(i.week).getDate()));
+  const personalDays = new Set(personalMemos.filter(m=>String(m.date).startsWith(currentMonth)).map(m=>Number(String(m.date).slice(8,10))));
   const today = strip(new Date());
   let html = ["일","월","화","수","목","금","토"].map(d=>`<div class="cal-dow">${d}</div>`).join("");
   for(let i=0;i<startDay;i++) html += `<div class="cal-empty"></div>`;
   for(let d=1; d<=daysInMonth; d++){
     const cur = new Date(y,mo-1,d);
-    const cls = ["cal-day", strip(cur).getTime()===today.getTime()?"today":"", edd && strip(cur).getTime()===edd.getTime()?"edd":""].join(" ").trim();
+    const key = `${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const cls = ["cal-day", strip(cur).getTime()===today.getTime()?"today":"", edd && strip(cur).getTime()===edd.getTime()?"edd":"", key===selectedDateKey?"selected":""].join(" ").trim();
     const star = edd && strip(cur).getTime()===edd.getTime() ? `<span class="cal-star-mark">★ 예정일</span>` : "";
-    const dot = taskDays.has(d) ? `<span class="cal-dot"></span>` : "";
-    html += `<div class="${cls}"><b>${d}</b>${dot}${star}</div>`;
+    const dot = (taskDays.has(d) || personalDays.has(d)) ? `<span class="cal-dot"></span>` : "";
+    html += `<button type="button" class="${cls}" data-caldate="${key}"><b>${d}</b>${dot}${star}</button>`;
   }
   cal.innerHTML = html;
 }
@@ -355,7 +381,7 @@ function renderPlaces(){
   }).join("");
 }
 
-function renderAll(){ renderHeader(); renderThisWeek(); renderFlow(); renderMonthTabs(); renderCalendar(); renderList(); renderLinks(); renderPlaces(); renderShopTabs(); renderShop(); }
+function renderAll(){ renderHeader(); renderThisWeek(); renderFlow(); renderMonthTabs(); renderCalendar(); renderDayMemos(); renderList(); renderLinks(); renderPlaces(); renderShopTabs(); renderShop(); }
 
 document.addEventListener("change", e=>{
   if(e.target.dataset.shopStatus!==undefined && e.target.dataset.shopStatus!==""){ setState("shop-"+e.target.dataset.shopStatus,{owner:e.target.value}); return; }
@@ -404,7 +430,36 @@ document.getElementById("shopTabs")?.addEventListener("click", e=>{
   currentShopCat=btn.dataset.shopcat;
   renderShopTabs(); renderShop();
 });
+document.getElementById("monthCal")?.addEventListener("click", (e)=>{
+  const btn = e.target.closest("[data-caldate]");
+  if(btn) selectDate(btn.dataset.caldate);
+});
+document.getElementById("dayMemoSave")?.addEventListener("click", async ()=>{
+  if(!selectedDateKey){ toast("먼저 캘린더 날짜를 눌러주세요."); return; }
+  const nameEl = document.getElementById("dayMemoName");
+  const textEl = document.getElementById("dayMemoText");
+  const title = (nameEl?.value||"").trim();
+  const text = (textEl?.value||"").trim();
+  if(!title && !text){ toast("메모 내용을 입력하세요."); return; }
+  personalMemos.push({id:Date.now(), date:selectedDateKey, title:title||"메모", text});
+  persistPersonal();
+  if(nameEl) nameEl.value = "";
+  if(textEl) textEl.value = "";
+  renderCalendar(); renderDayMemos();
+  if(syncCode){ const ok = await pushToServer(); toast(ok ? "저장됨 ✓" : "저장 실패 (다시 눌러주세요)"); }
+  else toast("이 날짜에 저장됨 (이 기기에만)");
+});
 document.addEventListener("click", async (e)=>{
+  const delBtn = e.target.closest("[data-delpersonal]");
+  if(delBtn){
+    const id = Number(delBtn.dataset.delpersonal);
+    personalMemos = personalMemos.filter(m=>m.id!==id);
+    persistPersonal();
+    renderCalendar(); renderDayMemos();
+    if(syncCode) await pushToServer();
+    toast("메모를 지웠어요.");
+    return;
+  }
   const saveBtn = e.target.closest("[data-memosave],[data-shopmemosave],[data-placememosave]");
   if(saveBtn){
     const card = saveBtn.closest("article, .place-card");
