@@ -484,6 +484,9 @@ document.getElementById("noteSave")?.addEventListener("click", async ()=>{
   }
   persistPersonal();
   renderNotes();
+  editingNoteId = null;
+  if(titleEl) titleEl.value = "";
+  if(textEl) textEl.value = "";
   if(syncCode){ const ok = await pushToServer(); toast(ok ? "저장됨 ✓" : "저장 실패 (다시 눌러주세요)"); }
   else toast("이 기기에만 저장됨");
 });
