@@ -70,11 +70,13 @@ const KEY = "baby-checklist-v1";
 let settings = {transfer:"2026-11-30", edd:"2027-08-18"};
 let state = {};
 let personalMemos = [];
+let notes = [];
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
   if (saved.settings) settings = {...settings, ...saved.settings};
   if (saved.state) state = saved.state;
   if (Array.isArray(saved.personal)) personalMemos = saved.personal;
+  if (Array.isArray(saved.notes)) notes = saved.notes;
 } catch(e) {}
 let currentCat = "all";
 let currentShopCat = "전체";
@@ -95,8 +97,8 @@ function weekDate(week){ const l=lmpDate(); return new Date(l.getFullYear(),l.ge
 function todayWeek(){ const now=new Date(); const l=lmpDate(); const diff=Math.floor((strip(now)-strip(l))/86400000); return {weeks:Math.floor(diff/7), days:diff%7, total:diff}; }
 function strip(d){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()); }
 function isoLocal(d){ const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
-function save(){ localStorage.setItem(KEY, JSON.stringify({settings,state,personal:personalMemos})); scheduleSync(); }
-function persistPersonal(){ localStorage.setItem(KEY, JSON.stringify({settings,state,personal:personalMemos})); scheduleSync(); }
+function save(){ localStorage.setItem(KEY, JSON.stringify({settings,state,personal:personalMemos,notes})); scheduleSync(); }
+function persistPersonal(){ localStorage.setItem(KEY, JSON.stringify({settings,state,personal:personalMemos,notes})); scheduleSync(); }
 
 let syncCode = "";
 try { syncCode = localStorage.getItem("dotori-sync-code") || "dotori-i8lq4y"; } catch(e) { syncCode = "dotori-i8lq4y"; }
@@ -107,7 +109,7 @@ function syncHeaders(){ return syncCode ? {"x-sync-code":syncCode} : {}; }
 async function pushToServer(){
   if(!syncCode) return false;
   try{
-    const res = await fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json",...syncHeaders()},body:JSON.stringify({settings,state,personal:personalMemos})});
+    const res = await fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json",...syncHeaders()},body:JSON.stringify({settings,state,personal:personalMemos,notes})});
     if(res.ok){ const j=await res.json(); lastServerUpdatedAt=j.updatedAt||lastServerUpdatedAt; return true; }
   }catch(e){}
   return false;
@@ -130,9 +132,10 @@ async function pullFromServer(){
       suppressSync = true;
       if(data.state) state = data.state;
       if(Array.isArray(data.personal)) personalMemos = data.personal;
+      if(Array.isArray(data.notes)) notes = data.notes;
       if(data.settings) settings = {...settings, ...data.settings};
       lastServerUpdatedAt = data.updatedAt;
-      localStorage.setItem(KEY, JSON.stringify({settings,state,personal:personalMemos}));
+      localStorage.setItem(KEY, JSON.stringify({settings,state,personal:personalMemos,notes}));
       renderAll();
       suppressSync = false;
       return "loaded";
@@ -361,6 +364,22 @@ function renderShop(){
   }).join("");
 }
 
+let editingNoteId = null;
+function renderNotes(){
+  const listEl = document.getElementById("noteList");
+  if(!listEl) return;
+  const emptyEl = document.getElementById("noteEmpty");
+  const sorted = [...notes].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  if(emptyEl) emptyEl.hidden = sorted.length>0;
+  listEl.innerHTML = sorted.map(n=>`<article class="card">
+    <div class="card-top"><h3>${String(n.title||"메모").replace(/</g,"&lt;")}</h3><span class="cat">${n.updatedAt?new Date(n.updatedAt).toLocaleDateString("ko-KR",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}):""}</span></div>
+    <p style="white-space:pre-wrap">${String(n.text||"").replace(/</g,"&lt;")}</p>
+    <div class="links">
+      <button type="button" class="btn light" data-editnote="${n.id}">열어서 고치기</button>
+      <button type="button" class="btn light" data-deletenote="${n.id}">삭제</button>
+    </div>
+  </article>`).join("");
+}
 function renderLinks(){
   $("#linkCards").innerHTML = LINK_CARDS.map(c=>`
     <div class="link-card"><h3>${c.title}</h3><p class="amount">${c.amount}</p><p>${c.desc}</p>
@@ -381,7 +400,7 @@ function renderPlaces(){
   }).join("");
 }
 
-function renderAll(){ renderHeader(); renderThisWeek(); renderFlow(); renderMonthTabs(); renderCalendar(); renderDayMemos(); renderList(); renderLinks(); renderPlaces(); renderShopTabs(); renderShop(); }
+function renderAll(){ renderHeader(); renderThisWeek(); renderFlow(); renderMonthTabs(); renderCalendar(); renderDayMemos(); renderList(); renderLinks(); renderPlaces(); renderShopTabs(); renderShop(); renderNotes(); }
 
 document.addEventListener("change", e=>{
   if(e.target.dataset.shopStatus!==undefined && e.target.dataset.shopStatus!==""){ setState("shop-"+e.target.dataset.shopStatus,{owner:e.target.value}); return; }
@@ -449,7 +468,58 @@ document.getElementById("dayMemoSave")?.addEventListener("click", async ()=>{
   if(syncCode){ const ok = await pushToServer(); toast(ok ? "저장됨 ✓" : "저장 실패 (다시 눌러주세요)"); }
   else toast("이 날짜에 저장됨 (이 기기에만)");
 });
+document.getElementById("noteSave")?.addEventListener("click", async ()=>{
+  const titleEl = document.getElementById("noteTitle");
+  const textEl = document.getElementById("noteText");
+  const title = (titleEl?.value||"").trim();
+  const text = (textEl?.value||"").trim();
+  if(!title && !text){ toast("메모 내용을 입력하세요."); return; }
+  const now = Date.now();
+  if(editingNoteId){
+    const n = notes.find(x=>x.id===editingNoteId);
+    if(n){ n.title = title||"메모"; n.text = text; n.updatedAt = now; }
+  } else {
+    notes.unshift({id:now, title:title||"메모", text, updatedAt:now});
+    editingNoteId = now;
+  }
+  persistPersonal();
+  renderNotes();
+  if(syncCode){ const ok = await pushToServer(); toast(ok ? "저장됨 ✓" : "저장 실패 (다시 눌러주세요)"); }
+  else toast("이 기기에만 저장됨");
+});
+document.getElementById("noteNew")?.addEventListener("click", ()=>{
+  editingNoteId = null;
+  const titleEl = document.getElementById("noteTitle");
+  const textEl = document.getElementById("noteText");
+  if(titleEl) titleEl.value = "";
+  if(textEl) textEl.value = "";
+  titleEl?.focus();
+});
 document.addEventListener("click", async (e)=>{
+  const editBtn = e.target.closest("[data-editnote]");
+  if(editBtn){
+    const n = notes.find(x=>x.id===Number(editBtn.dataset.editnote));
+    if(n){
+      editingNoteId = n.id;
+      const titleEl = document.getElementById("noteTitle");
+      const textEl = document.getElementById("noteText");
+      if(titleEl) titleEl.value = n.title||"";
+      if(textEl) textEl.value = n.text||"";
+      textEl?.scrollIntoView({behavior:"smooth", block:"center"});
+    }
+    return;
+  }
+  const delNoteBtn = e.target.closest("[data-deletenote]");
+  if(delNoteBtn){
+    const id = Number(delNoteBtn.dataset.deletenote);
+    notes = notes.filter(x=>x.id!==id);
+    if(editingNoteId===id) editingNoteId = null;
+    persistPersonal();
+    renderNotes();
+    if(syncCode) await pushToServer();
+    toast("메모를 지웠어요.");
+    return;
+  }
   const delBtn = e.target.closest("[data-delpersonal]");
   if(delBtn){
     const id = Number(delBtn.dataset.delpersonal);

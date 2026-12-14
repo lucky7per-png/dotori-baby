@@ -15,6 +15,7 @@
       <button data-view="month" class="view-btn">월별 캘린더</button>
       <button data-view="shop" class="view-btn">쇼핑 준비물</button>
       <a class="view-btn" href="https://jungle-shovel-91c.notion.site/list-3fb16f7637d3807c8465fa847095a0d0" target="_blank" rel="noopener noreferrer">무료선물</a>
+      <button data-view="memo" class="view-btn">메모</button>
     </div>
   </div>
 </nav>
@@ -175,6 +176,25 @@
       <li>처음부터 많이 사지 말고 꼭 필요한 것부터 준비하고, 아기에게 맞춰 하나씩 추가하는 게 좋습니다.</li>
     </ul>
   </section>
+</main>
+</section>
+
+<!-- ===== MEMO ===== -->
+<section class="view" id="view-memo">
+<main class="wrap page-pad">
+  <div class="section-head">
+    <div><h2>메모장</h2><p>자유롭게 메모를 쓰고 저장하세요. 저장하면 PC와 모바일에서 같이 보입니다.</p></div>
+  </div>
+  <section class="panel">
+    <input id="noteTitle" class="daymemo-input" type="text" placeholder="메모 제목 (예: 병원 질문 리스트)">
+    <textarea id="noteText" class="memo" placeholder="메모 내용을 자유롭게 쓰세요" style="margin-top:10px;min-height:260px"></textarea>
+    <div class="links" style="margin-top:12px">
+      <button type="button" class="btn" id="noteSave">메모 저장</button>
+      <button type="button" class="btn light" id="noteNew">새 메모 쓰기</button>
+    </div>
+  </section>
+  <div id="noteList" class="cards"></div>
+  <p id="noteEmpty" class="empty" hidden>아직 저장한 메모가 없습니다.</p>
 </main>
 </section>
 

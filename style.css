@@ -119,8 +119,9 @@ main{padding:26px 0 54px}
 .topbar{position:sticky;top:0;z-index:20;background:rgba(250,246,239,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .topbar-in{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;flex-wrap:wrap}
 .topbar-logo{font-family:Georgia,serif;font-size:19px;color:var(--brown)}
-.topbar-btns{display:flex;gap:8px;flex-wrap:wrap}
-.view-btn{border:1px solid var(--line);background:#fffdf9;color:var(--ink);padding:9px 15px;border-radius:999px;font-size:15px;cursor:pointer}
+.topbar-btns{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}
+.topbar-btns::-webkit-scrollbar{display:none}
+.view-btn{border:1px solid var(--line);background:#fffdf9;color:var(--ink);padding:9px 15px;border-radius:999px;font-size:15px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
 .view-btn.active{background:var(--brown);color:#fff;border-color:var(--brown)}
 a.view-btn{text-decoration:none;display:inline-flex;align-items:center;color:var(--ink)}
 .view{display:none}
