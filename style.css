@@ -80,6 +80,7 @@ main{padding:26px 0 54px}
 
 /* tasks: one per row */
 .cards{display:grid;grid-template-columns:1fr;gap:14px;max-width:820px;margin:0 auto}
+#view-month .cards{max-width:calc(100% - 44px)}
 .card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(107,74,53,.04)}
 .card.done{border-color:#c9d8bb;background:#f7faf2}
 .card-top{display:flex;justify-content:space-between;gap:10px;align-items:start}
