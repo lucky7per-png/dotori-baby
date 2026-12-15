@@ -427,6 +427,11 @@ $("#tabs").addEventListener("click", e=>{
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active", b===btn));
   renderList();
 });
+window.addEventListener("pageshow", (e)=>{
+  if(!e.persisted) return;
+  document.querySelectorAll(".view-btn").forEach(b=>b.classList.toggle("active", b.dataset.view==="main"));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active", v.id==="view-main"));
+});
 document.querySelectorAll(".view-btn").forEach(btn=>{
   btn.addEventListener("click", ()=>{
     document.querySelectorAll(".view-btn").forEach(b=>b.classList.toggle("active", b===btn));
