@@ -228,11 +228,6 @@ function renderList(){
       ${linkButtons(i.links)}
       <div class="controls">
         <label class="checkline"><input type="checkbox" data-act="done" ${s.done?'checked':''}> 완료했어요</label>
-        <select data-act="owner" aria-label="담당">
-          <option ${s.owner==="아내"?"selected":""}>아내</option>
-          <option ${s.owner==="남편"?"selected":""}>남편</option>
-          <option ${s.owner==="공동"?"selected":""}>공동</option>
-        </select>
       </div>
       <input type="date" data-act="date" value="${s.date||""}" aria-label="실제 날짜">
       <textarea class="memo" data-act="memo" placeholder="메모: 병원 이름, 전화 상담 결과, 예약금 등">${s.memo.replace(/</g,"&lt;")}</textarea>
