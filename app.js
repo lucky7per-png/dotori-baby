@@ -229,7 +229,6 @@ function renderList(){
       <div class="controls">
         <label class="checkline"><input type="checkbox" data-act="done" ${s.done?'checked':''}> 완료했어요</label>
       </div>
-      <input type="date" data-act="date" value="${s.date||""}" aria-label="실제 날짜">
       <textarea class="memo" data-act="memo" placeholder="메모: 병원 이름, 전화 상담 결과, 예약금 등">${s.memo.replace(/</g,"&lt;")}</textarea>
       <div><button type="button" class="btn light" data-memosave="${i.id}">메모 저장</button></div>
     </article>`;
