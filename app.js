@@ -33,7 +33,7 @@ const ITEMS = [
  {id:"wo6post", week:6, dueWeek:22, cat:"insurance", owner:"아내", title:"우체국 대한민국 엄마보험 가입", prep:"우체국 창구 또는 우체국보험 홈페이지", tip:"무료 공익보험입니다. 민간 태아보험과 별개로 가입할 수 있고, 산모 특약은 임신 22주 이내에 들어야 합니다. 임신확인서와 신분증을 준비하세요.", links:[{label:"우체국보험",url:LINKS.postInsurance,phone:"1599-0100"}]},
  {id:"wo6fetal", week:6, cat:"insurance", owner:"공동", title:"민간 태아보험 상담 시작 (우체국 보험과 별개)", prep:"보험사 2~3곳 상담·비교, 시험관 임신 가입 가능 여부 확인", tip:"우체국 엄마보험은 무료지만 보장이 작습니다. 민간 태아보험은 보장이 넓은 대신 심사가 있고, 11~13주 검사 결과 전에 상담을 마치는 게 유리합니다.", links:[]},
  {id:"wo7heart", week:7, cat:"hospital", owner:"공동", title:"난황·심장소리 확인", prep:"병원 방문", tip:"날짜는 시험관 병원 일정이 우선입니다. 일반 표와 다를 수 있습니다.", links:[]},
- {id:"wo7delivery", week:7, cat:"place", owner:"공동", title:"분만 병원 선정 상담", prep:"현재 다니고 있는 분당제일여성병원에서 분만 상담, 필요하면 다른 후보 비교", tip:"담당 선생님 일정, 응급·신생아 대응, 제왕절개 가능 여부를 진료 때 확인하세요.", links:[{label:"분당제일여성병원",url:LINKS.cheilHospital,phone:"031-725-8500"},{label:"분당차여성병원",url:LINKS.bundangChaMom}]},
+ {id:"wo7delivery", week:7, cat:"place", owner:"공동", title:"분만 병원 선정 상담", prep:"현재 다니고 있는 병원에서 분만 상담, 필요하면 다른 후보 비교", tip:"담당 선생님 일정, 응급·신생아 대응, 제왕절개 가능 여부를 진료 때 확인하세요.", links:[]},
  {id:"wo7jori", week:7, cat:"place", owner:"공동", title:"산후조리원 투어·예약 시작", prep:"전화 또는 온라인 예약", tip:"인기 있는 곳은 임신 초기에 마감될 수 있습니다. 예약금과 무료 취소 기한을 꼭 확인하세요.", links:[{label:"분당차 산후조리원",url:LINKS.bundangChaMom}]},
  {id:"wo8tests", week:8, cat:"hospital", owner:"아내", title:"산전검사 진행", prep:"산부인과 방문", tip:"혈액·소변검사, 풍진·간염·매독·HIV 등 기본검사를 합니다. 시험관 병원에서 한 검사는 결과지를 가져가 중복을 피하세요.", links:[]},
  {id:"wo11fetal", week:11, cat:"insurance", owner:"공동", title:"민간 태아보험 가입 마무리 (우체국 보험과 별개)", prep:"보험사 상담 및 비교, 12주 전에 목표", tip:"우체국 엄마보험과 중복 가입할 수 있습니다. 검사 결과 이상 시 가입이 거절되거나 조건이 나빠질 수 있으니, 시험관 임신 심사 기준을 먼저 확인하세요.", links:[]},
