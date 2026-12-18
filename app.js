@@ -169,8 +169,9 @@ function renderHeader(){
     const month = Math.floor(tw.weeks/4)+1;
     calDc.innerHTML = tw.total < 0 ? "이식일 기준" : `${tw.total+1}일째<br>${month}개월 (${tw.weeks}주 ${tw.days}일)`;
   }
-  const done = ITEMS.filter(i=>itemState(i.id).done).length;
-  const pct = Math.round(done/ITEMS.length*100);
+  const visibleItems = ITEMS.filter(i=>!itemState(i.id).deleted);
+  const done = visibleItems.filter(i=>itemState(i.id).done).length;
+  const pct = visibleItems.length ? Math.round(done/visibleItems.length*100) : 0;
   $("#statProgress").textContent = pct+"%";
   $("#progressBar").style.width = pct+"%";
   $("#transferDate").value = settings.transfer;
@@ -195,7 +196,7 @@ function isThisWeek(item){
 }
 
 function renderThisWeek(){
-  const list = ITEMS.filter(isThisWeek);
+  const list = ITEMS.filter(i=>isThisWeek(i) && !itemState(i.id).deleted);
   const el = $("#thisWeekList");
   if(!list.length){ el.innerHTML = `<p class="small">이번 주에 따로 표시된 할 일이 없습니다. 아래 전체 체크리스트에서 다음 일정을 확인하세요.</p>`; return; }
   el.innerHTML = list.map(i=>{
@@ -212,6 +213,7 @@ function renderList(){
   const q = $("#searchBox").value.trim().toLowerCase();
   const filtered = ITEMS.filter(i=>{
     if(currentCat!=="all" && i.cat!==currentCat) return false;
+    if(itemState(i.id).deleted) return false;
     if(monthKeyOf(i)!==currentMonth) return false;
     if(q && !(i.title+" "+i.prep+" "+i.tip).toLowerCase().includes(q)) return false;
     return true;
@@ -230,7 +232,7 @@ function renderList(){
         <label class="checkline"><input type="checkbox" data-act="done" ${s.done?'checked':''}> 완료했어요</label>
       </div>
       <textarea class="memo" data-act="memo" placeholder="메모: 병원 이름, 전화 상담 결과, 예약금 등">${s.memo.replace(/</g,"&lt;")}</textarea>
-      <div><button type="button" class="btn light" data-memosave="${i.id}">메모 저장</button></div>
+      <div class="links"><button type="button" class="btn light" data-memosave="${i.id}">저장</button><button type="button" class="btn light" data-delitem="${i.id}">삭제</button></div>
     </article>`;
   }).join("");
 }
@@ -353,7 +355,7 @@ function renderShop(){
       <div class="controls"><span class="small">우리 현황</span>
         <select data-shop-status="${s.idx}" aria-label="우리 현황">${selOpts}</select></div>
       <textarea class="memo" data-shop-memo="${s.idx}" placeholder="메모: 산 곳, 가격, 당근에서 산 날짜">${(st.memo||"").replace(/</g,"&lt;")}</textarea>
-      <div><button type="button" class="btn light" data-shopmemosave="${s.idx}">메모 저장</button></div>
+      <div><button type="button" class="btn light" data-shopmemosave="${s.idx}">저장</button></div>
     </article>`;
   }).join("");
 }
@@ -408,7 +410,7 @@ function renderBabyItems(){
       <div class="controls"><span class="small">우리 현황</span>
         <select data-babystatus="${s.idx}" aria-label="우리 현황">${selOpts}</select></div>
       <textarea class="memo" data-babymemo="${s.idx}" placeholder="메모: 산 곳, 가격, 당근에서 산 날짜">${(st.memo||"").replace(/</g,"&lt;")}</textarea>
-      <div><button type="button" class="btn light" data-babymemosave="${s.idx}">메모 저장</button></div>
+      <div><button type="button" class="btn light" data-babymemosave="${s.idx}">저장</button></div>
     </article>`;
   }).join("");
 }
@@ -429,7 +431,7 @@ function renderPlaces(){
       <div class="links"><a class="btn" href="${p.url}" target="_blank" rel="noopener noreferrer">${p.btn} ↗</a>${phone}</div>
       <p style="margin-top:12px"><label class="checkline"><input type="checkbox" data-place-done="${p.id}" ${s.done?'checked':''}> 상담했어요</label></p>
       <textarea class="memo" data-place-memo="${p.id}" placeholder="메모: 가격, 예약금, 취소 조건, 상담 날짜">${s.memo.replace(/</g,"&lt;")}</textarea>
-      <div style="margin-top:8px"><button type="button" class="btn light" data-placememosave="${p.id}">메모 저장</button></div></div>`;
+      <div style="margin-top:8px"><button type="button" class="btn light" data-placememosave="${p.id}">저장</button></div></div>`;
   }).join("");
 }
 
@@ -545,6 +547,15 @@ document.getElementById("noteNew")?.addEventListener("click", ()=>{
   titleEl?.focus();
 });
 document.addEventListener("click", async (e)=>{
+  const delItemBtn = e.target.closest("[data-delitem]");
+  if(delItemBtn){
+    if(!confirm("이 항목을 지울까요?")) return;
+    setState(delItemBtn.dataset.delitem,{deleted:true});
+    renderAll();
+    if(syncCode) await pushToServer();
+    toast("항목을 지웠어요.");
+    return;
+  }
   const editBtn = e.target.closest("[data-editnote]");
   if(editBtn){
     const n = notes.find(x=>x.id===Number(editBtn.dataset.editnote));
