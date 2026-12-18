@@ -369,11 +369,50 @@ function renderNotes(){
     <div class="card-top"><h3>${String(n.title||"메모").replace(/</g,"&lt;")}</h3><span class="cat">${n.updatedAt?new Date(n.updatedAt).toLocaleDateString("ko-KR",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"}):""}</span></div>
     <p style="white-space:pre-wrap">${String(n.text||"").replace(/</g,"&lt;")}</p>
     <div class="links">
-      <button type="button" class="btn light" data-editnote="${n.id}">열어서 고치기</button>
+      <button type="button" class="btn light" data-editnote="${n.id}">수정</button>
       <button type="button" class="btn light" data-deletenote="${n.id}">삭제</button>
     </div>
   </article>`).join("");
 }
+let currentBabyCat = "전체";
+function renderBabyTabs(){
+  const el=document.getElementById("babyTabs");
+  if(!el || typeof BABY_ITEMS==="undefined") return;
+  const cats=["전체",...new Set(BABY_ITEMS.map(i=>i.cat))];
+  el.innerHTML = cats.map(c=>`<button data-babycat="${c}" class="${c===currentBabyCat?'active':''}">${c}</button>`).join("");
+}
+function renderBabyItems(){
+  const listEl=document.getElementById("babyList");
+  if(!listEl || typeof BABY_ITEMS==="undefined") return;
+  const q=(document.getElementById("babySearch")?.value||"").trim().toLowerCase();
+  const filtered = BABY_ITEMS.map((s,idx)=>({...s,idx})).filter(s=>{
+    if(currentBabyCat!=="전체" && s.cat!==currentBabyCat) return false;
+    if(q && !`${s.n} ${s.p} ${s.note} ${s.after} ${s.cat}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const countEl=document.getElementById("babyCount");
+  if(countEl) countEl.textContent = `전체 ${BABY_ITEMS.length}개 중 ${filtered.length}개가 보입니다. 금액은 엑셀에 적어둔 참고 금액입니다.`;
+  const emptyEl=document.getElementById("babyEmpty"); if(emptyEl) emptyEl.hidden = filtered.length>0;
+  const opts=["","아직 안 삼","구매예정","구매완료","선물·물려받음","당근에서 사기","필요 없음"];
+  listEl.innerHTML = filtered.map(s=>{
+    const st=itemState("baby-"+s.idx);
+    const selOpts = opts.map(o=>`<option value="${o}" ${st.owner===o?"selected":""}>${o||"우리 현황 선택"}</option>`).join("");
+    const tipParts = [];
+    if(s.note) tipParts.push(s.note);
+    if(s.after) tipParts.push("출산 후 생각: "+s.after);
+    return `<article class="card">
+      <div class="card-top"><span class="when">${s.cat}</span>${s.price?`<span class="cat">${s.price}원</span>`:""}</div>
+      <h3>${s.n}</h3>
+      ${s.p?`<p><b>브랜드/제품:</b> ${s.p}</p>`:""}
+      ${tipParts.length?`<p class="tip">${tipParts.join(" ")}</p>`:""}
+      <div class="controls"><span class="small">우리 현황</span>
+        <select data-babystatus="${s.idx}" aria-label="우리 현황">${selOpts}</select></div>
+      <textarea class="memo" data-babymemo="${s.idx}" placeholder="메모: 산 곳, 가격, 당근에서 산 날짜">${(st.memo||"").replace(/</g,"&lt;")}</textarea>
+      <div><button type="button" class="btn light" data-babymemosave="${s.idx}">메모 저장</button></div>
+    </article>`;
+  }).join("");
+}
+
 function renderLinks(){
   $("#linkCards").innerHTML = LINK_CARDS.map(c=>`
     <div class="link-card"><h3>${c.title}</h3><p class="amount">${c.amount}</p><p>${c.desc}</p>
@@ -394,10 +433,11 @@ function renderPlaces(){
   }).join("");
 }
 
-function renderAll(){ renderHeader(); renderThisWeek(); renderFlow(); renderMonthTabs(); renderCalendar(); renderDayMemos(); renderList(); renderLinks(); renderPlaces(); renderShopTabs(); renderShop(); renderNotes(); }
+function renderAll(){ renderHeader(); renderThisWeek(); renderFlow(); renderMonthTabs(); renderCalendar(); renderDayMemos(); renderList(); renderLinks(); renderPlaces(); renderShopTabs(); renderShop(); renderBabyTabs(); renderBabyItems(); renderNotes(); }
 
 document.addEventListener("change", e=>{
   if(e.target.dataset.shopStatus!==undefined && e.target.dataset.shopStatus!==""){ setState("shop-"+e.target.dataset.shopStatus,{owner:e.target.value}); return; }
+  if(e.target.dataset.babystatus!==undefined && e.target.dataset.babystatus!==""){ setState("baby-"+e.target.dataset.babystatus,{owner:e.target.value}); return; }
   if(e.target.id==="shopDgOnly"){ renderShop(); return; }
   if(e.target.dataset.flow){ setState(e.target.dataset.flow,{done:e.target.checked}); renderAll(); return; }
   const card = e.target.closest("[data-id]");
@@ -419,6 +459,8 @@ document.addEventListener("input", e=>{
   if(e.target.dataset.shopMemo!==undefined && e.target.dataset.shopMemo!==""){ setState("shop-"+e.target.dataset.shopMemo,{memo:e.target.value}); return; }
   if(e.target.id==="searchBox") renderList();
   if(e.target.id==="shopSearch") renderShop();
+  if(e.target.id==="babySearch") renderBabyItems();
+  if(e.target.dataset.babymemo!==undefined && e.target.dataset.babymemo!==""){ setState("baby-"+e.target.dataset.babymemo,{memo:e.target.value}); return; }
 });
 $("#tabs").addEventListener("click", e=>{
   const btn=e.target.closest("button[data-cat]"); if(!btn) return;
@@ -447,6 +489,11 @@ document.getElementById("shopTabs")?.addEventListener("click", e=>{
   const btn=e.target.closest("button[data-shopcat]"); if(!btn) return;
   currentShopCat=btn.dataset.shopcat;
   renderShopTabs(); renderShop();
+});
+document.getElementById("babyTabs")?.addEventListener("click", e=>{
+  const btn=e.target.closest("button[data-babycat]"); if(!btn) return;
+  currentBabyCat=btn.dataset.babycat;
+  renderBabyTabs(); renderBabyItems();
 });
 document.getElementById("monthCal")?.addEventListener("click", (e)=>{
   const btn = e.target.closest("[data-caldate]");
@@ -532,7 +579,7 @@ document.addEventListener("click", async (e)=>{
     toast("메모를 지웠어요.");
     return;
   }
-  const saveBtn = e.target.closest("[data-memosave],[data-shopmemosave],[data-placememosave]");
+  const saveBtn = e.target.closest("[data-memosave],[data-shopmemosave],[data-placememosave],[data-babymemosave]");
   if(saveBtn){
     const card = saveBtn.closest("article, .place-card");
     const ta = card ? card.querySelector("textarea") : null;
@@ -541,6 +588,7 @@ document.addEventListener("click", async (e)=>{
     if(saveBtn.dataset.memosave) id = saveBtn.dataset.memosave;
     if(saveBtn.dataset.shopmemosave) id = "shop-"+saveBtn.dataset.shopmemosave;
     if(saveBtn.dataset.placememosave) id = saveBtn.dataset.placememosave;
+    if(saveBtn.dataset.babymemosave) id = "baby-"+saveBtn.dataset.babymemosave;
     if(id) setState(id,{memo:val});
     const old = saveBtn.textContent;
     saveBtn.textContent = "저장 중…";

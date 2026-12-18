@@ -18,6 +18,7 @@
       <button data-view="month" class="view-btn">월별 캘린더</button>
       <button data-view="shop" class="view-btn">쇼핑 준비물</button>
       <a class="view-btn" href="https://jungle-shovel-91c.notion.site/list-3fb16f7637d3807c8465fa847095a0d0" rel="noopener noreferrer">무료선물</a>
+      <button data-view="babyitems" class="view-btn">육아용품</button>
       <button data-view="memo" class="view-btn">메모</button>
     </div>
   </div>
@@ -182,6 +183,22 @@
 </main>
 </section>
 
+<!-- ===== BABY ITEMS ===== -->
+<section class="view" id="view-babyitems">
+<main class="wrap page-pad">
+  <div class="section-head">
+    <div><h2>육아용품 리스트</h2><p>엑셀에 정리해둔 품목들을 보기 좋게 정리한 목록입니다. 우리 현황은 아래에서 고르세요.</p></div>
+  </div>
+  <div class="shop-tools">
+    <div class="tabs" id="babyTabs" role="tablist" aria-label="육아용품 분류"></div>
+    <input id="babySearch" type="search" placeholder="검색: 예) 카시트, 젖병">
+  </div>
+  <p class="small" id="babyCount"></p>
+  <div id="babyList" class="cards"></div>
+  <p id="babyEmpty" class="empty" hidden>검색 결과가 없습니다.</p>
+</main>
+</section>
+
 <!-- ===== MEMO ===== -->
 <section class="view" id="view-memo">
 <main class="wrap page-pad">
@@ -206,6 +223,7 @@
 
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.0/kakao.min.js"></script>
 <script src="shop-data.js"></script>
+<script src="baby-items.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

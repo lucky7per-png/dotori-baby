@@ -158,6 +158,9 @@ button.cal-day.selected{background:#f3e5cf;border-color:var(--brown);box-shadow:
 .shop-meta{display:flex;flex-wrap:wrap;gap:8px}
 .shop-meta span{background:var(--soft);border-radius:999px;padding:6px 12px;font-size:13px;color:#6b5a4a}
 .shop-meta b{color:var(--brown)}
+#babyTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#babyTabs::-webkit-scrollbar{display:none}
+#babyTabs button{white-space:nowrap;flex:0 0 auto}
 .guide-list{margin:0 0 14px;padding-left:22px}
 .guide-list li{margin-bottom:12px}
 
